@@ -118,3 +118,89 @@ You should be all set to start the Wazuh service:
 ```
 > NET START WazuhSvc
 ```
+
+## Wazuh Rules
+
+In Wazuh go to Management > Rules. If you click on `Custom rules` you should only see one. Create the following custom rules in there:
+
+DetectFileHash.xml:
+
+```xml
+<group name="APT1, malware">
+  <rule id="110002" level="13">
+    <if_sid>554, 550</if_sid>
+    <list field="md5" lookup="match_key">etc/lists/malware-hashes</list>
+    <description>File with known malware hash detected: $(file)</description>
+    <mitre>
+      <id>T1204.002</id>
+    </mitre>
+  </rule>
+</group>
+```
+
+PsExecRule.xml:
+
+```xml
+<group name="windows,sysmon">
+  
+  <rule id="110006" level="10">
+    <if_group>windows,sysmon</if_group> 
+    <field name="win.eventdata.targetObject" type="pcre2" >HKLM\\\\System\\\\CurrentControlSet\\\\Services\\\\PSEXESVC</field>
+    <field name="win.eventdata.eventType" type="pcre2" >^SetValue$</field>
+    <field name="win.eventdata.user" type="pcre2" >NT AUTHORITY\\\\SYSTEM</field>
+    <options>no_full_log</options> 
+    <description>PsExec service running as $(win.eventdata.user) has been created on $(win.system.computer)</description>
+      <mitre>
+        <id>T1543.003</id>
+      </mitre>
+  </rule>  
+  
+  <rule id="110007" level="10">
+    <if_group>windows,sysmon</if_group> 
+    <field name="win.eventdata.targetObject" type="pcre2" >HKLM\\\\System\\\\CurrentControlSet\\\\Services\\\\PSEXESVC</field>
+    <field name="win.eventdata.eventType" type="pcre2" >^DeleteKey$</field>
+    <field name="win.eventdata.user" type="pcre2" >NT AUTHORITY\\\\SYSTEM</field>
+    <options>no_full_log</options>
+    <description>PsExec service running as $(win.eventdata.user) has been deleted on $(win.system.computer)</description>
+      <mitre>
+        <id>T1543.003</id>
+      </mitre>
+  </rule>
+  
+  <rule id="110008" level="10">
+    <if_group>windows,sysmon</if_group> 
+    <field name="win.eventdata.eventType" type="pcre2" >CreatePipe</field>
+    <field name="win.eventdata.image" type="pcre2" >\\\\PSEXESVC.exe</field>
+    <match type="pcre2">(?i)(PSEXESVC|stdin|stdout|stderr)</match>
+    <field name="win.eventdata.user" type="pcre2" >NT AUTHORITY\\\\SYSTEM</field>
+    <options>no_full_log</options> 
+    <description>PsExec named pipe running as $(win.eventdata.user) has been found on $(win.system.computer)</description>
+      <mitre>
+        <id>T1570</id>
+      </mitre>
+  </rule>
+
+</group>
+```
+
+MimikatzRules.xml
+
+```xml
+<group name="security_event, windows,">
+  <rule id="110015" level="12">
+    <if_sid>61600</if_sid>
+    <field name="win.system.eventID" type="pcre2">17|18</field>
+    <field name="win.eventdata.PipeName" type="pcre2">\\PSEXESVC</field>
+    <options>no_full_log</options>
+    <description>PsExec service launched for possible lateral movement within the domain</description>
+  </rule>
+  
+  <rule id="110016" level="12">
+    <if_sid>61612</if_sid>
+    <field name="win.eventdata.TargetImage" type="pcre2">(?i)\\\\system32\\\\lsass.exe</field>
+    <field name="win.eventdata.GrantedAccess" type="pcre2">(?i)0x1010</field>
+    <description>Suspicious Process accessing LSASS.EXE</description>
+  </rule>
+  
+</group>
+```

@@ -204,3 +204,53 @@ MimikatzRules.xml
   
 </group>
 ```
+
+## Simulating the attack
+
+1- Download This [Sample](https://github.com/cyber-research/APTMalware/blob/master/samples/APT%201/90072aabe5a0438f0e58bce82b4cc294655887465573d934f7c03b5851c0676e.zip) and save the extracted file to the Desktop. This should generate something like this:
+
+![image](https://user-images.githubusercontent.com/90108325/235335115-fbf16858-dc03-4fbb-b0b3-26fc21813a7b.png)
+
+2- The privilege escalation can be done using the `PsExec64.exe` from Sysinternals suite:
+```
+PsExec64.exe -s -i cmd.exe
+```
+Which will generate the following alert:
+![image](https://user-images.githubusercontent.com/90108325/235335189-48fa8057-a4e3-4f14-b0bf-015b53b5aa01.png)
+
+3- Dumping credentials from lsass can be done using `mimikatz` as APT1 used it and they even used for other techniques that was not covered in my project:
+
+```
+.\mimikatz
+# privilege::debug
+# token::elevate
+# sekurlsa::logonpasswords
+```
+
+This will generate the following alert:
+![image](https://user-images.githubusercontent.com/90108325/235335241-c88725ba-e7b9-45f3-b98e-aedfa61be57c.png)
+
+4- Lateral movement using `PsExec64.exe`. From WKS2 execute the following command:
+
+```
+PsExec64.exe \\<wks1-IP> cmd.exe
+```
+
+This will generate the following alert:
+![image](https://user-images.githubusercontent.com/90108325/235335308-95c6f449-c915-479b-8a13-f48821fc520a.png)
+
+
+## References
+
+- https://www.mandiant.com/resources/reports/apt1-exposing-one-chinas-cyber-espionage-units
+- https://www.mandiant.com/sites/default/files/2021-09/mandiant-apt1-report.pdf
+- https://github.com/cyber-research/APTMalware/tree/master/samples/APT%201
+- https://cyware.com/blog/apt1-a-nation-state-adversary-attacking-a-broad-range-of-corporations-and-government-entities-around-the-world-3041
+- https://learn.microsoft.com/en-us/sysinternals/downloads/sysinternals-suite
+- https://www.praetorian.com/blog/threat-hunting-how-to-detect-psexec/
+- https://attack.mitre.org/techniques/enterprise/
+- https://wazuh.com/blog/detecting-and-responding-to-malicious-files-using-cdb-lists-and-active-response/
+- https://documentation.wazuh.com/current/user-manual/ruleset/custom.html
+- https://documentation.wazuh.com/current/proof-of-concept-guide/poc-file-integrity-monitoring.html
+- https://wazuh.com/blog/using-wazuh-to-monitor-sysmon-events/
+- https://otx.alienvault.com/pulse/57e8993d88f82a1da07c6191

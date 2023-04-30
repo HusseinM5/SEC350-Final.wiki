@@ -28,7 +28,7 @@ OS Credential Dumping:
 
 Lateral Movement:
 
-- Lateral Tool Transfer
+- T1570 Lateral Tool Transfer
 
 # Host Configuration
 
